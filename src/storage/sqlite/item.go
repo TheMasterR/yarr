@@ -328,7 +328,7 @@ var (
 // The rules:
 //   - Never delete starred entries.
 //   - Keep at least 50 latest items for each feed.
-//   - Delete entries older than 90 days relative to the latest arrived item in the same feed.
+//   - Delete entries older than 183 days relative to the latest arrived item in the same feed.
 func (s *SQLiteStorage) DeleteOldItems() {
 	result, err := s.db.Exec(`
 		delete from items
@@ -357,9 +357,34 @@ func (s *SQLiteStorage) DeleteOldItems() {
 	numDeleted, err := result.RowsAffected()
 	if err == nil && numDeleted > 0 {
 		log.Printf("Deleted %d old items", numDeleted)
+		s.vacuumIfMostlyFree()
+	}
+}
 
-		if _, err := s.db.Exec("vacuum"); err != nil {
-			log.Print(err)
-		}
+// vacuumMinFreeShare is the share of free pages that makes a vacuum worth it. New items
+// reuse free pages anyway, and a vacuum rewrites the whole database (several GB) through
+// the write-ahead log, so a daily cleanup that frees a few pages must not trigger one.
+const vacuumMinFreeShare = 0.2
+
+func (s *SQLiteStorage) vacuumIfMostlyFree() {
+	var pages, free int64
+	if err := s.db.QueryRow("pragma page_count").Scan(&pages); err != nil {
+		log.Print(err)
+		return
+	}
+	if err := s.db.QueryRow("pragma freelist_count").Scan(&free); err != nil {
+		log.Print(err)
+		return
+	}
+	if pages == 0 || float64(free) < vacuumMinFreeShare*float64(pages) {
+		return
+	}
+	log.Printf("Vacuuming: %d of %d pages free", free, pages)
+	if _, err := s.db.Exec("vacuum"); err != nil {
+		log.Print(err)
+		return
+	}
+	if _, err := s.db.Exec("pragma wal_checkpoint(TRUNCATE)"); err != nil {
+		log.Print(err)
 	}
 }

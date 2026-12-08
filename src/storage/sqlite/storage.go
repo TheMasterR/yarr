@@ -12,6 +12,11 @@ import (
 func init() {
 	sql.Register("sqlite3_yarr", &sqlite3.SQLiteDriver{
 		ConnectHook: func(conn *sqlite3.SQLiteConn) error {
+			// In WAL mode the log keeps its largest size until it is truncated; a vacuum
+			// pushes the whole database through it. Cap what stays on disk after a checkpoint.
+			if _, err := conn.Exec("pragma journal_size_limit = 67108864", nil); err != nil {
+				return err
+			}
 			return conn.RegisterFunc("strip_html", htmlutil.ExtractText, true)
 		},
 	})
