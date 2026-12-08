@@ -347,8 +347,8 @@ func TestDeleteOldItems(t *testing.T) {
 				}
 				db.CreateItems(items)
 
-				// // Set 1 recent (latest), 99 old (100 days ago)
-				time.Sleep(100 * 24 * time.Hour)
+				// // Set 1 recent (latest), 99 old (190 days ago)
+				time.Sleep(190 * 24 * time.Hour)
 				db.CreateItems([]model.Item{items[99]})
 
 				db.DeleteOldItems()
@@ -360,7 +360,7 @@ func TestDeleteOldItems(t *testing.T) {
 		})
 	})
 
-	t.Run("keeps all less than 90 days old", func(t *testing.T) {
+	t.Run("keeps all less than 183 days old", func(t *testing.T) {
 		dbtest(t, func(t *testing.T, db storage.Storage) {
 			synctest.Test(t, func(t *testing.T) {
 				feed := db.CreateFeed(model.CreateFeedParams{Title: "f", FeedLink: "http://f.xml"})
@@ -372,8 +372,8 @@ func TestDeleteOldItems(t *testing.T) {
 				db.CreateItems(items)
 
 				// Latest item at "now"
-				// All others at 80 days ago (keep)
-				time.Sleep(80 * 24 * time.Hour)
+				// All others at 170 days ago (keep)
+				time.Sleep(170 * 24 * time.Hour)
 				db.CreateItems([]model.Item{items[99]})
 
 				db.DeleteOldItems()
@@ -396,8 +396,8 @@ func TestDeleteOldItems(t *testing.T) {
 				}
 				db.CreateItems(items)
 
-				// Set all to 100 days ago, except one recent
-				time.Sleep(100 * 24 * time.Hour)
+				// Set all to 190 days ago, except one recent
+				time.Sleep(190 * 24 * time.Hour)
 				db.CreateItems([]model.Item{items[99]})
 
 				// Star 10 old items that would otherwise be deleted (rn > 50 and old)

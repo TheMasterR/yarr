@@ -320,7 +320,7 @@ func (s *SQLiteStorage) FeedStats() []model.FeedStat {
 
 var (
 	itemsKeepSize = 50
-	itemsKeepDays = 90
+	itemsKeepDays = 183
 )
 
 // Delete old articles from the database to cleanup space.

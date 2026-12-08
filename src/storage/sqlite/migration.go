@@ -23,6 +23,7 @@ var migrations = []func(*sql.Tx) error{
 	m13_consolidate_feed_states,
 	m14_upgrade_fts5,
 	m15_update_item_update_trigger,
+	m16_backfill_item_last_arrived,
 }
 
 var maxVersion = int64(len(migrations))
@@ -430,5 +431,13 @@ func m15_update_item_update_trigger(tx *sql.Tx) error {
 		  insert into search(rowid, title, content) values (new.id, new.title, strip_html(new.content));
 		end;
 	`)
+	return err
+}
+
+// Items stored before last_arrived existed (m11) kept it null, and DeleteOldItems compares
+// last_arrived, so those items were never deleted. Their arrival date is the best value.
+// last_arrived is not in the items_au trigger, so the search index is not touched.
+func m16_backfill_item_last_arrived(tx *sql.Tx) error {
+	_, err := tx.Exec(`update items set last_arrived = date_arrived where last_arrived is null`)
 	return err
 }
